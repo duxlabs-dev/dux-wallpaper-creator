@@ -16,25 +16,19 @@ export const LayerShape = memo(
     const path = layerPath(layer);
     const transform = layerTransform(layer);
     const groupStyle = layer.opacity !== undefined ? { opacity: layer.opacity } : undefined;
+    const shape = (
+      <path
+        d={path}
+        transform={transform}
+        data-id={layer.id}
+        className="cursor-grab active:cursor-grabbing"
+        style={{ fill: cssColor(layer.fill) }}
+      />
+    );
 
-    if (!hasOverlap(layer, index) || !below.length) {
-      return (
-        <g style={groupStyle}>
-          <path
-            d={path}
-            transform={transform}
-            data-id={layer.id}
-            className="cursor-grab active:cursor-grabbing"
-            style={{ fill: cssColor(layer.fill) }}
-          />
-        </g>
-      );
-    }
+    if (!hasOverlap(layer, index) || !below.length) return <g style={groupStyle}>{shape}</g>;
 
     const clipId = `clip-${layer.id}`;
-    const half = layer.size * 0.75;
-    const centerX = layer.x + layer.size / 2;
-    const centerY = layer.y + layer.size / 2;
 
     return (
       <g style={groupStyle}>
@@ -44,31 +38,16 @@ export const LayerShape = memo(
             <path d={path} transform={transform} />
           </clipPath>
         </defs>
-        <g clipPath={`url(#${clipId})`} className="pointer-events-none">
-          <rect
-            x={centerX - half}
-            y={centerY - half}
-            width={half * 2}
-            height={half * 2}
-            style={{ fill: cssColor(layer.fill) }}
-          />
+        {shape}
+        <g
+          clipPath={`url(#${clipId})`}
+          className="pointer-events-none"
+          style={{ fill: cssColor(layer.overlap as PaletteColor) }}
+        >
           {below.map((b) => (
-            <path
-              key={b.id}
-              d={layerPath(b)}
-              transform={layerTransform(b)}
-              style={{ fill: cssColor(layer.overlap as PaletteColor) }}
-            />
+            <path key={b.id} d={layerPath(b)} transform={layerTransform(b)} />
           ))}
         </g>
-        <path
-          d={path}
-          transform={transform}
-          data-id={layer.id}
-          fill="#000"
-          fillOpacity={0}
-          className="cursor-grab active:cursor-grabbing"
-        />
       </g>
     );
   },
