@@ -88,7 +88,8 @@ const spawnCircle = (
   window.addEventListener("pointercancel", release);
   live.add(stop);
 
-  void circle.offsetWidth;
+  // Force layout so the scale transition runs.
+  circle.getBoundingClientRect();
   circle.classList.replace("scale-0", "scale-100");
 };
 
