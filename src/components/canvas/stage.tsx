@@ -7,7 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { usePatternTile } from "@/hooks/use-pattern-tile";
-import { layerPath, layerTransform } from "@/lib/layer";
+import { hasOverlap, layerPath, layerTransform, mayIntersect, type Layer } from "@/lib/layer";
 import { patternUrl } from "@/lib/patterns";
 import { keyLabel } from "@/lib/shortcut-keys";
 import { incrementCounter } from "@/lib/storage";
@@ -23,6 +23,7 @@ interface StageProps {
 const DRAG_THRESHOLD = 5;
 const SNAP_HINT_LIMIT = 3;
 const NO_GUIDES = { vertical: [] as number[], horizontal: [] as number[] };
+const NO_LAYERS: Layer[] = [];
 const layerIdOf = (target: EventTarget | null) =>
   (target as Element | null)?.closest?.("[data-id]")?.getAttribute("data-id") ?? null;
 
@@ -86,7 +87,20 @@ export function Stage({ scale }: StageProps) {
     let moved = false;
     let showedSnapHint = false;
 
+    // At most one move per frame.
+    let frame: number | null = null;
+    let latest: PointerEvent | null = null;
+    const flush = () => {
+      frame = null;
+      const pointerEvent = latest;
+      latest = null;
+      if (pointerEvent) apply(pointerEvent);
+    };
     const move = (pointerEvent: PointerEvent) => {
+      latest = pointerEvent;
+      frame ??= requestAnimationFrame(flush);
+    };
+    const apply = (pointerEvent: PointerEvent) => {
       const deltaX = pointerEvent.clientX - origin.x;
       const deltaY = pointerEvent.clientY - origin.y;
       if (!moved && Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD) return;
@@ -109,6 +123,10 @@ export function Stage({ scale }: StageProps) {
       }
     };
     const up = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      if (latest) apply(latest);
+      frame = null;
+      latest = null;
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
@@ -154,7 +172,16 @@ export function Stage({ scale }: StageProps) {
         onContextMenu={onContextMenu}
       >
         {layers.map((layer, index) => (
-          <LayerShape key={layer.id} layer={layer} index={index} below={layers.slice(0, index)} />
+          <LayerShape
+            key={layer.id}
+            layer={layer}
+            index={index}
+            below={
+              hasOverlap(layer, index)
+                ? layers.slice(0, index).filter((other) => mayIntersect(layer, other))
+                : NO_LAYERS
+            }
+          />
         ))}
         {snapGuides.vertical.map((x) => (
           <line

@@ -1,5 +1,5 @@
 import type { Size } from "./formats";
-import { hasOverlap, layerPath, type Layer } from "./layer";
+import { hasOverlap, layerPath, mayIntersect, type Layer } from "./layer";
 import type { PaletteColor } from "./palette";
 import { loadImage, patternUrl, type PatternId } from "./patterns";
 import { rgbCss } from "./color";
@@ -98,6 +98,7 @@ export const renderToCanvas = async (options: RenderOptions): Promise<HTMLCanvas
     layerContext.globalCompositeOperation = "source-atop";
     layerContext.fillStyle = colorOf(options.tokens, layer.overlap as PaletteColor);
     for (let layerIndex = 0; layerIndex < index; layerIndex++) {
+      if (!mayIntersect(layer, options.layers[layerIndex])) continue;
       placeLayer(layerContext, options.layers[layerIndex], options.scale);
       layerContext.fill(paths[layerIndex]);
     }

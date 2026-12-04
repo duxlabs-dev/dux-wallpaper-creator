@@ -61,6 +61,17 @@ export const layerTransform = (layer: Layer) =>
 
 export const hasOverlap = (layer: Layer, index: number) => index > 0 && layer.overlap !== "none";
 
+const REACH = 0.75;
+
+// Bounding-circle check: false means the layers can't overlap.
+export const mayIntersect = (a: Layer, b: Layer) => {
+  const distance = Math.hypot(
+    a.x + a.size / 2 - (b.x + b.size / 2),
+    a.y + a.size / 2 - (b.y + b.size / 2),
+  );
+  return distance < (a.size + b.size) * REACH;
+};
+
 const layerSizeBounds = (canvas: Size) => {
   const minDimension = Math.min(canvas.width, canvas.height);
   return {
