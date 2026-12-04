@@ -8,11 +8,6 @@ interface LayerShapeProps {
   below: Layer[];
 }
 
-const maskBounds = (l: Layer) => {
-  const reach = l.size * 0.25;
-  return { x: l.x - reach, y: l.y - reach, width: l.size + reach * 2, height: l.size + reach * 2 };
-};
-
 const sameLayers = (a: Layer[], b: Layer[]) =>
   a.length === b.length && a.every((layer, i) => layer === b[i]);
 
@@ -36,7 +31,7 @@ export const LayerShape = memo(
       );
     }
 
-    const maskId = `mask-${layer.id}`;
+    const clipId = `clip-${layer.id}`;
     const half = layer.size * 0.75;
     const centerX = layer.x + layer.size / 2;
     const centerY = layer.y + layer.size / 2;
@@ -44,11 +39,12 @@ export const LayerShape = memo(
     return (
       <g style={groupStyle}>
         <defs>
-          <mask id={maskId} maskUnits="userSpaceOnUse" {...maskBounds(layer)}>
-            <path d={path} transform={transform} fill="#fff" />
-          </mask>
+          {/* clipPath, not mask: SVG masks can stall Chrome's compositor for a minute mid-drag. */}
+          <clipPath id={clipId}>
+            <path d={path} transform={transform} />
+          </clipPath>
         </defs>
-        <g mask={`url(#${maskId})`} className="pointer-events-none">
+        <g clipPath={`url(#${clipId})`} className="pointer-events-none">
           <rect
             x={centerX - half}
             y={centerY - half}
